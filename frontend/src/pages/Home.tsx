@@ -1,87 +1,60 @@
-// import { useState, useEffect } from 'react'
-// import axios from 'axios'
-// import { useNavigate } from 'react-router-dom'
-
-// function Home() {
-//   const navigate = useNavigate()
-//   const [userData, setUserData] = useState<any>(null)
-//   const [error, setError] = useState('')
-
-//   useEffect(() => {
-//     const token = localStorage.getItem('access')
-
-//     if (!token) {
-//       navigate('/login')
-//       return
-//     }
-
-//     axios.get('http://127.0.0.1:8000/api/accounts/home/', {
-//       headers: {
-//         Authorization: `Bearer ${token}`
-//       }
-//     })
-//     .then(response => {
-//       setUserData(response.data)
-//     })
-//     .catch(() => {
-//       localStorage.removeItem('access')
-//       localStorage.removeItem('refresh')
-//       navigate('/login')
-//     })
-//   }, [])
-
-//   const handleLogout = () => {
-//     localStorage.removeItem('access')
-//     localStorage.removeItem('refresh')
-//     navigate('/login')
-//   }
-
-//   if (!userData) return <p style={{ color: 'black' }}>Loading...</p>
-
-//   return (
-//     <div style={{ background: 'white', padding: '2rem', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
-//       <h2>{userData.message}</h2>
-//       <p style={{ color: '#666', marginTop: '0.5rem' }}>{userData.email}</p>
-//       <button onClick={handleLogout} style={{ marginTop: '1.5rem', width: '200px' }}>
-//         Logout
-//       </button>
-//     </div>
-//   )
-// }
-
-// export default Home
-
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 
 function Home() {
   const navigate = useNavigate()
-  const [userData, setUserData] = useState<any>(null)
+  const [jobs, setJobs] = useState([])
+  const [form, setForm] = useState({ company: '', title: '', status: 'applied', notes: '' })
   const [error, setError] = useState('')
 
+  const token = localStorage.getItem('access')
+
+  const headers = { Authorization: `Bearer ${token}` }
+
+  // Fetch all jobs when page loads
   useEffect(() => {
-    const token = localStorage.getItem('access')
-
-    if (!token) {
-      navigate('/login')
-      return
-    }
-
-    axios.get('http://127.0.0.1:8000/api/accounts/home/', {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-    .then(response => {
-      setUserData(response.data)
-    })
-    .catch(() => {
-      localStorage.removeItem('access')
-      localStorage.removeItem('refresh')
-      navigate('/login')
-    })
+    if (!token) { navigate('/login'); return }
+    fetchJobs()
   }, [])
+
+  const fetchJobs = () => {
+    axios.get('http://127.0.0.1:8000/api/jobs/', { headers })
+      .then(res => setJobs(res.data))
+      .catch(() => { navigate('/login') })
+  }
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value })
+  }
+
+  // Add a new job
+  const handleAdd = (e) => {
+    e.preventDefault()
+    setError('')
+    axios.post('http://127.0.0.1:8000/api/jobs/', form, { headers })
+      .then(res => {
+        setJobs([...jobs, res.data])
+        setForm({ company: '', title: '', status: 'applied', notes: '' })
+      })
+      .catch(() => setError('Something went wrong'))
+  }
+
+  // Update job status
+  const handleStatus = (id, newStatus) => {
+    axios.put(`http://127.0.0.1:8000/api/jobs/${id}/`, { status: newStatus }, { headers })
+      .then(res => {
+        setJobs(jobs.map(job => job.id === id ? res.data : job))
+      })
+  }
+
+  // Delete a job
+  const handleDelete = (id) => {
+    axios.delete(`http://127.0.0.1:8000/api/jobs/${id}/`, { headers })
+      .then(() => {
+        setJobs(jobs.filter(job => job.id !== id))
+      })
+  }
 
   const handleLogout = () => {
     localStorage.removeItem('access')
@@ -89,101 +62,57 @@ function Home() {
     navigate('/login')
   }
 
-  if (!userData) return (
-    <div style={{
-      height: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: '#000',
-      color: '#fff',
-      fontSize: '1.5rem'
-    }}>
-      Loading...
-    </div>
-  )
-
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      width: '100vw',
-      height: '100vh',
-      overflow: 'hidden',
-    }}>
-      {/* Full screen background image */}
-      <img
-        src="src\assets\image.png"
-        alt="background"
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: 'block',
-        }}
-      />
+    <div style={{ maxWidth: '800px', margin: '2rem auto', padding: '0 1rem' }}>
 
-      {/* Dark overlay */}
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.45)',
-      }} />
-
-      {/* Centered text */}
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '1rem',
-      }}>
-        <h1 style={{
-          color: '#ffffff',
-          fontSize: 'clamp(3rem, 10vw, 8rem)',
-          fontWeight: '900',
-          letterSpacing: '0.05em',
-          textTransform: 'uppercase',
-          textShadow: '0 4px 30px rgba(0,0,0,0.6)',
-          margin: 0,
-          lineHeight: 1.1,
-        }}>
-          chakka erande
-        </h1>
-
-        <p style={{
-          color: 'rgba(255,255,255,0.75)',
-          fontSize: '1.1rem',
-          margin: 0,
-          letterSpacing: '0.1em',
-        }}>
-          {userData.email}
-        </p>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <h2>Job Tracker</h2>
+        <button onClick={handleLogout} style={{ width: 'auto', padding: '0.5rem 1rem' }}>Logout</button>
       </div>
 
-      {/* Logout button — top right */}
-      <button
-        onClick={handleLogout}
-        style={{
-          position: 'absolute',
-          top: '1.5rem',
-          right: '1.5rem',
-          padding: '0.5rem 1.25rem',
-          background: 'rgba(255,255,255,0.15)',
-          color: '#fff',
-          border: '1px solid rgba(255,255,255,0.4)',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          backdropFilter: 'blur(8px)',
-          fontSize: '0.9rem',
-          fontWeight: '600',
-          letterSpacing: '0.05em',
-        }}
-      >
-        Logout
-      </button>
+      {/* Add Job Form */}
+      <form onSubmit={handleAdd} style={{ marginBottom: '2rem' }}>
+        <h3 style={{ marginBottom: '1rem' }}>Add New Application</h3>
+        <input name='company' placeholder='Company' value={form.company} onChange={handleChange} required />
+        <input name='title' placeholder='Job Title' value={form.title} onChange={handleChange} required />
+        <select name='status' value={form.status} onChange={handleChange}
+          style={{ padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}>
+          <option value='applied'>Applied</option>
+          <option value='interviewing'>Interviewing</option>
+          <option value='offer'>Offer</option>
+          <option value='rejected'>Rejected</option>
+        </select>
+        <input name='notes' placeholder='Notes (optional)' value={form.notes} onChange={handleChange} />
+        {error && <p>{error}</p>}
+        <button type='submit'>Add Job</button>
+      </form>
+
+      {/* Jobs List */}
+      <h3 style={{ marginBottom: '1rem' }}>My Applications ({jobs.length})</h3>
+      {jobs.length === 0 && <p style={{ color: '#666' }}>No applications yet. Add one above!</p>}
+      {jobs.map(job => (
+        <div key={job.id} style={{ background: 'white', padding: '1rem', borderRadius: '8px', marginBottom: '1rem', boxShadow: '0 2px 6px rgba(0,0,0,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <strong>{job.company}</strong> — {job.title}
+            <div style={{ fontSize: '0.85rem', color: '#666', marginTop: '0.25rem' }}>{job.date_applied}</div>
+            {job.notes && <div style={{ fontSize: '0.85rem', color: '#888', marginTop: '0.25rem' }}>{job.notes}</div>}
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <select value={job.status} onChange={(e) => handleStatus(job.id, e.target.value)}
+              style={{ padding: '0.4rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '0.85rem' }}>
+              <option value='applied'>Applied</option>
+              <option value='interviewing'>Interviewing</option>
+              <option value='offer'>Offer</option>
+              <option value='rejected'>Rejected</option>
+            </select>
+            <button onClick={() => handleDelete(job.id)}
+              style={{ background: '#ef4444', padding: '0.4rem 0.75rem', width: 'auto', fontSize: '0.85rem' }}>
+              Delete
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
